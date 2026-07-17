@@ -134,8 +134,8 @@ def clear_unused_streams():
 
 #atexit.register(clear_hls)
 
-clear_unused_streams_thread = threading.Thread(target=clear_unused_streams, daemon=True)
-clear_unused_streams_thread.start()
-
 if __name__ == '__main__':
+    clear_unused_streams_thread = threading.Thread(target=clear_unused_streams, daemon=True)
+    clear_unused_streams_thread.start()
+
     app.run('0.0.0.0', 8080)
