@@ -1,9 +1,10 @@
 from flask import Flask, render_template, send_file, request, Response
 import os
 import subprocess
-from time import time
+from time import time, sleep
 import shutil
 import atexit
+import threading
 
 def clear_hls():
     for item_name in os.listdir('hls'):
@@ -27,8 +28,21 @@ class Stream:
     def __init__(self, id):
         self.id = id
         self.last_used = time()
+        self.ffmpeg: subprocess.Popen = None
 
 streams = []
+
+def get_stream(id) -> Stream:
+    try:
+        for stream in streams:
+            if stream.id == int(id):
+                return stream
+    except TypeError:
+        print('TypeError')
+        return None
+
+    print('No matches')
+    return None
 
 @app.route('/api/get_media')
 def get_media():
@@ -36,45 +50,37 @@ def get_media():
 
 @app.route('/api/view_media')
 def view_media():
-    if (request.cookies.get('stream_id') == None):
+    stream = get_stream(request.cookies.get('stream_id'))
+
+    if not stream:
         return Response(status=400)
 
-    found = False
-
-    for stream in streams:
-        if stream.id == int(request.cookies.get('stream_id')):
-            found = True
-    
-    if (not found):
-        return Response(status=400)
-
-    stream = streams[int(request.cookies.get('stream_id'))]
     stream.last_used = time()
+    file_path = os.path.join('hls', str(stream.id), 'index.m3u8')
 
-    return send_file(f"hls/{request.cookies.get('stream_id')}/index.m3u8")
+    if os.path.exists(file_path):
+        return send_file(file_path)
+
+    return Response(status=404)
 
 @app.route('/api/get_segment/<segment>')
 def get_segment(segment):
-    if (request.cookies.get('stream_id') == None):
+    stream = get_stream(request.cookies.get('stream_id'))
+
+    if not stream:
         return Response(status=400)
 
-    found = False
-
-    for stream in streams:
-        if stream.id == int(request.cookies.get('stream_id')):
-            found = True
-    
-    if (not found):
-        return Response(status=400)
-
-    stream = streams[int(request.cookies.get('stream_id'))]
     stream.last_used = time()
+    file_path = os.path.join('hls', str(stream.id), segment)
 
-    return send_file(f"hls/{request.cookies.get('stream_id')}/{segment}")
+    if os.path.exists(file_path):
+        return send_file(file_path)
+
+    return Response(status=404)
 
 @app.route('/watch')
 def watch():
-    stream = Stream(len(streams))
+    stream = Stream(streams[-1].id + 1 if len(streams) else 0)
     streams.append(stream)
 
     response = Response(render_template('watch.html'))
@@ -94,7 +100,7 @@ def watch():
     ]
 
     os.makedirs(f'hls/{stream.id}', exist_ok=True)
-    subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    stream.ffmpeg = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     return response
 
@@ -102,7 +108,34 @@ def watch():
 def index():
     return render_template('index.html')
 
-atexit.register(clear_hls)
+def clear_stream(stream: Stream):
+    stream.ffmpeg.terminate()
+
+    try:
+        exit_code = stream.ffmpeg.wait(timeout=5)
+        print(f"Process closed with exit code: {exit_code}")
+    except subprocess.TimeoutExpired:
+        # 3. Force kill if it hangs
+        print("Process did not terminate, forcing kill...")
+        stream.ffmpeg.kill()
+        stream.ffmpeg.wait()
+    
+    shutil.rmtree(f"hls/{stream.id}")
+    streams.remove(stream)
+
+def clear_unused_streams():
+    # Clear streams that haven't been used in the past 5 minutes, every minute.
+    while True:
+        for stream in streams:
+            if time() - stream.last_used > 300:
+                clear_stream(stream)
+
+        sleep(1)
+
+#atexit.register(clear_hls)
+
+clear_unused_streams_thread = threading.Thread(target=clear_unused_streams, daemon=True)
+clear_unused_streams_thread.start()
 
 if __name__ == '__main__':
     app.run('0.0.0.0', 8080)
