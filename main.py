@@ -130,7 +130,7 @@ def clear_unused_streams():
             if time() - stream.last_used > 300:
                 clear_stream(stream)
 
-        sleep(1)
+        sleep(60)
 
 #atexit.register(clear_hls)
 
