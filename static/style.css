@@ -1,0 +1,8 @@
+.body {
+    height: 100%;
+}
+
+.video {
+    min-height: 95svh;
+    max-height: 95svh;
+}

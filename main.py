@@ -3,6 +3,14 @@ import os
 import subprocess
 from time import time
 import shutil
+import atexit
+
+def clear_hls():
+    for item_name in os.listdir('hls'):
+        item_path = os.path.join('hls', item_name)
+
+        if os.path.isdir(item_path):
+            shutil.rmtree(item_path)
 
 if (not os.path.exists('media')):
     os.mkdir('media')
@@ -10,11 +18,7 @@ if (not os.path.exists('media')):
 if (not os.path.exists('hls')):
     os.mkdir('hls')
 else:
-    for item_name in os.listdir('hls'):
-        item_path = os.path.join('hls', item_name)
-
-        if os.path.isdir(item_path):
-            shutil.rmtree(item_path)
+    clear_hls()
 
 app = Flask(__name__)
 media = os.listdir('media')
@@ -97,6 +101,8 @@ def watch():
 @app.route('/')
 def index():
     return render_template('index.html')
+
+atexit.register(clear_hls)
 
 if __name__ == '__main__':
     app.run('0.0.0.0', 8080)
