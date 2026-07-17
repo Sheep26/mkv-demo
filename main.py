@@ -86,6 +86,8 @@ def watch():
 
     response = Response(render_template('watch.html'))
     response.set_cookie('stream_id', str(stream.id))
+    os.makedirs(f'hls/{stream.id}', exist_ok=True)
+
     command = [
         'ffmpeg',
         '-i', f"media/{media[int(request.args['media'])]}",
@@ -99,10 +101,7 @@ def watch():
         '-hls_base_url', '/api/get_segment/'
         '', f'hls/{stream.id}/index.m3u8'
     ]
-
-    os.makedirs(f'hls/{stream.id}', exist_ok=True)
     stream.ffmpeg = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
     return response
 
 @app.route('/')
