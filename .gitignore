@@ -1,5 +1,7 @@
 media
 media/*
+hls
+hls/*
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
