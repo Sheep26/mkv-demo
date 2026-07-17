@@ -5,6 +5,7 @@ from time import time, sleep
 import shutil
 import atexit
 import threading
+from random import randint
 
 def clear_hls():
     for item_name in os.listdir('hls'):
@@ -80,7 +81,7 @@ def get_segment(segment):
 
 @app.route('/watch')
 def watch():
-    stream = Stream(streams[-1].id + 1 if len(streams) else 0)
+    stream = Stream(randint(0,2**24))
     streams.append(stream)
 
     response = Response(render_template('watch.html'))
