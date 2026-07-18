@@ -109,17 +109,18 @@ def index():
     return render_template('index.html')
 
 def clear_stream(stream: Stream):
-    stream.ffmpeg.terminate()
+    if stream.ffmpeg.poll() is None:
+        stream.ffmpeg.terminate()
 
-    try:
-        exit_code = stream.ffmpeg.wait(timeout=5)
-        print(f"Process closed with exit code: {exit_code}")
-    except subprocess.TimeoutExpired:
-        # 3. Force kill if it hangs
-        print("Process did not terminate, forcing kill...")
-        stream.ffmpeg.kill()
-        stream.ffmpeg.wait()
-    
+        try:
+            exit_code = stream.ffmpeg.wait(timeout=5)
+            print(f"Process closed with exit code: {exit_code}")
+        except subprocess.TimeoutExpired:
+            # 3. Force kill if it hangs
+            print("Process did not terminate, forcing kill...")
+            stream.ffmpeg.kill()
+            stream.ffmpeg.wait()
+
     shutil.rmtree(f"hls/{stream.id}")
     streams.remove(stream)
 
