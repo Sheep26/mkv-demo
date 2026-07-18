@@ -1,8 +1,14 @@
-.body {
-    height: 100%;
+body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
 }
 
-.video {
-    min-height: 95svh;
-    max-height: 95svh;
+video {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100svw;
+    height: 100svh;
+    object-fit: cover;
 }
